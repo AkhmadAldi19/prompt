@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptCraft AI — Private Workspace</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            purple: '#5B5CE6',
+                            purpleDark: '#4849C9',
+                            purpleLight: '#EEF0FF',
+                            bg: '#F3F4FC',
+                            amber: '#F59E0B',
+                            amberHover: '#D97706',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(91, 92, 230, 0.08)',
+                        'card': '0 4px 20px -2px rgba(30, 41, 59, 0.04)',
+                        'purple-glow': '0 10px 25px -5px rgba(91, 92, 230, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .shimmer-light {
+            background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.6s infinite;
+        }
+        .dark .shimmer-light {
+            background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%);
+            background-size: 200% 100%;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-[#D5E6FB] dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 font-sans antialiased h-screen overflow-hidden p-3 sm:p-5 flex flex-col items-center justify-center selection:bg-brand-purple selection:text-white transition-colors duration-300">
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- PRIVATE LOGIN GATE OVERLAY -->
+    <div id="login-gate" class="fixed inset-0 z-40 bg-[#D5E6FB] dark:bg-[#0B1120] flex items-center justify-center p-4 transition-colors duration-300">
+        <!-- Quick Theme Toggle on Login Gate -->
+        <button onclick="toggleTheme()" class="fixed top-5 right-5 px-3.5 py-2 rounded-full bg-white/90 dark:bg-slate-800 text-slate-700 dark:text-amber-300 text-xs font-bold shadow-lg border border-white/60 dark:border-slate-700 flex items-center gap-2 transition cursor-pointer" title="Ganti Tema Pagi / Malam">
+            <i class="fa-solid fa-moon dark:hidden text-brand-purple"></i>
+            <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+            <span class="dark:hidden">Mode Malam</span>
+            <span class="hidden dark:inline">Mode Pagi</span>
+        </button>
+
+        <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-[28px] p-6 sm:p-8 shadow-2xl border border-white/80 dark:border-slate-800 space-y-6 transition-colors duration-300">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-brand-purple text-white flex items-center justify-center shadow-purple-glow mx-auto mb-3">
+                    <i class="fa-solid fa-lock text-xl"></i>
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">PromptCraft <span class="text-brand-purple dark:text-indigo-400">Private</span></h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Masuk untuk menjaga kuota API &amp; mengakses riwayat prompt pribadimu.</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1 ml-1">Email / Username</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-envelope text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="email" id="login-username" required placeholder="Masukkan email login" class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-brand-bg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-brand-purple">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1 ml-1">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-key text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="login-password" required placeholder="Masukkan password" class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-brand-bg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-brand-purple">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white font-bold text-xs shadow-purple-glow transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]">
+                    <span>Masuk ke Workspace</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </button>
+            </form>
+
+            <div class="bg-brand-purpleLight/70 dark:bg-slate-800/80 rounded-xl p-3 text-center">
+                <p class="text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved text-brand-purple dark:text-indigo-400"></i>
+                    <span>Akses Terkunci &bull; Hanya untuk Pemilik Akun</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fixed-Height App Container (Header & Hero stay locked, Result scrolls internally) -->
+    <div id="main-app-container" class="hidden w-full max-w-[900px] h-full max-h-[860px] bg-brand-bg dark:bg-[#111827] rounded-[28px] shadow-2xl border border-white/70 dark:border-slate-800 p-4 sm:p-6 flex flex-col gap-4 overflow-hidden transition-colors duration-300">
+        
+        <!-- 1. FIXED TOP HEADER -->
+        <header class="flex items-center justify-between gap-4 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-brand-purple text-white flex items-center justify-center shadow-purple-glow shrink-0">
+                    <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">PromptCraft <span class="text-brand-purple dark:text-indigo-400">AI</span></h1>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-shield-halved text-[9px]"></i> Private
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Halo, <span id="active-user-label" class="font-bold text-slate-700 dark:text-slate-200">aldiakhmad15@gmail.com</span> &bull; Auto-Expander &amp; Copy Style</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Day / Night Theme Toggle -->
+                <button onclick="toggleTheme()" class="px-3 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 text-xs font-bold shadow-card border border-slate-100 dark:border-slate-700 flex items-center gap-1.5 transition cursor-pointer" title="Ganti Tema Pagi / Malam">
+                    <i class="fa-solid fa-moon dark:hidden text-brand-purple"></i>
+                    <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+                    <span class="hidden md:inline dark:hidden">Malam</span>
+                    <span class="hidden md:dark:inline">Pagi</span>
+                </button>
+                <button onclick="toggleApiKeyModal()" class="px-3 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-card border border-slate-100 dark:border-slate-700 flex items-center gap-1.5 transition cursor-pointer" title="Atur Akun & API Key">
+                    <i class="fa-solid fa-gear text-brand-amber"></i>
+                    <span class="hidden sm:inline">Akun &amp; API</span>
+                </button>
+                <button onclick="toggleHistoryDrawer()" class="px-3.5 py-2 rounded-full bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-card border border-slate-100 dark:border-slate-700 flex items-center gap-2 transition cursor-pointer">
+                    <i class="fa-solid fa-clock-rotate-left text-brand-purple dark:text-indigo-400"></i>
+                    <span class="hidden sm:inline">Riwayat</span>
+                    <span id="history-badge" class="px-1.5 py-0.5 rounded-full bg-brand-purple text-white text-[10px] font-extrabold">0</span>
+                </button>
+                <button onclick="handleLogout()" class="w-9 h-9 rounded-full bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 dark:text-slate-300 hover:text-rose-600 text-xs font-bold shadow-card border border-slate-100 dark:border-slate-700 flex items-center justify-center transition cursor-pointer" title="Kunci / Logout">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Account & API Key Settings Modal -->
+        <div id="apikey-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-slate-900 rounded-[24px] p-5 w-full max-w-md shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-brand-purpleLight dark:bg-indigo-950 text-brand-purple dark:text-indigo-400 flex items-center justify-center">
+                            <i class="fa-solid fa-user-shield text-xs"></i>
+                        </div>
+                        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Pengaturan Akun &amp; API Key</h3>
+                    </div>
+                    <button onclick="toggleApiKeyModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Credentials Section -->
+                <div class="bg-brand-bg dark:bg-slate-800/80 rounded-2xl p-3.5 space-y-2.5 border border-slate-200/70 dark:border-slate-700">
+                    <p class="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock text-brand-purple dark:text-indigo-400"></i> Ubah Login Pribadi
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Email / Username Baru</label>
+                            <input type="text" id="setting-username" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-brand-purple">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Password Baru</label>
+                            <input type="text" id="setting-password" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-brand-purple">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Key Section -->
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-extrabold text-slate-700 dark:text-slate-200">Gemini API Key (Opsional Ganti)</label>
+                    <input type="password" id="custom-apikey-input" placeholder="Kosongkan untuk pakai API Key bawaan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-white focus:outline-none focus:border-brand-purple">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button onclick="resetCustomApiKey()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer">
+                        Reset API Default
+                    </button>
+                    <button onclick="saveAccountAndApiSettings()" class="px-4 py-2 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white text-xs font-bold shadow-sm cursor-pointer">
+                        Simpan Pengaturan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. FIXED HERO INPUT CARD (Purple Banner Style) -->
+        <section class="relative bg-gradient-to-r from-brand-purple to-[#6C6DF0] dark:from-[#3730A3] dark:to-[#4F46E5] rounded-[24px] p-4 sm:p-5 text-white shadow-purple-glow overflow-hidden shrink-0">
+            <!-- Subtle Decorative Circles -->
+            <div class="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
+            <div class="absolute right-20 -bottom-12 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
+
+            <div class="relative z-10 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold tracking-tight">Mau Bikin Apa Hari Ini?</h2>
+                        <p class="text-xs text-indigo-100 mt-0.5">Tulis ide singkat atau upload gambar untuk salin style-nya ke prompt.</p>
+                    </div>
+                </div>
+
+                <!-- 1-Line Input Box + Image Style Reference -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-2 shadow-lg flex flex-col gap-2 border border-transparent dark:border-slate-700/80 transition-colors">
+                    <!-- Uploaded Style Reference Preview Strip (Hidden by default) -->
+                    <div id="image-preview-bar" class="hidden flex items-center justify-between bg-brand-purpleLight/80 dark:bg-indigo-950/80 border border-indigo-100 dark:border-indigo-900 rounded-xl px-3 py-1.5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <img id="image-preview-thumb" src="" alt="Preview" class="w-9 h-9 rounded-lg object-cover border border-indigo-200 dark:border-indigo-700 shrink-0">
+                            <div class="min-w-0">
+                                <p id="image-preview-name" class="text-xs font-bold text-slate-800 dark:text-white truncate">referensi-style.png</p>
+                                <p class="text-[10px] text-brand-purple dark:text-indigo-300 font-semibold">Referensi Style Aktif &bull; Style, warna &amp; estetika gambar akan diadopsi ke prompt</p>
+                            </div>
+                        </div>
+                        <button onclick="removeUploadedImage()" class="w-7 h-7 rounded-full hover:bg-white dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300 hover:text-rose-500 flex items-center justify-center transition cursor-pointer shrink-0" title="Hapus Referensi Gambar">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <div class="flex-1 flex items-center px-3 py-1.5">
+                            <i class="fa-solid fa-sparkles text-brand-purple dark:text-indigo-400 mr-2.5 text-sm"></i>
+                            <input 
+                                type="text" 
+                                id="raw-idea" 
+                                placeholder="Ketik ide singkat atau upload gambar untuk copy style-nya..."
+                                class="w-full bg-transparent text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs sm:text-sm font-medium focus:outline-none"
+                                onkeydown="if(event.key === 'Enter') generateMasterPrompt()"
+                            >
+                            <button onclick="clearInput()" id="clear-btn" class="hidden text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 ml-1.5 cursor-pointer" title="Hapus Teks">
+                                <i class="fa-solid fa-circle-xmark text-sm"></i>
+                            </button>
+
+                            <!-- Hidden File Input & Upload Trigger Button -->
+                            <input type="file" id="image-upload-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                            <button 
+                                type="button"
+                                onclick="document.getElementById('image-upload-input').click()" 
+                                id="upload-trigger-btn"
+                                class="ml-2 px-2.5 py-1.5 rounded-xl bg-brand-purpleLight dark:bg-indigo-950 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-brand-purple dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+                                title="Upload gambar referensi untuk menyalin style, warna & estetikanya"
+                            >
+                                <i class="fa-regular fa-image text-sm"></i>
+                                <span class="hidden md:inline">Copy Style Gambar</span>
+                            </button>
+                        </div>
+                        <button 
+                            id="generate-btn"
+                            onclick="generateMasterPrompt()" 
+                            class="px-5 py-2.5 rounded-xl bg-brand-amber hover:bg-brand-amberHover text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 shrink-0 cursor-pointer active:scale-[0.98] disabled:opacity-60"
+                        >
+                            <span>Racik Prompt</span>
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Simple Category Pills + Quick Ideas -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div class="flex flex-wrap items-center gap-1.5" id="category-pills">
+                        <button onclick="selectCategory('auto', this)" class="cat-pill active px-3 py-1 rounded-full text-[11px] font-bold bg-white text-brand-purple shadow-sm transition cursor-pointer">
+                            Auto-Detect
+                        </button>
+                        <button onclick="selectCategory('coding', this)" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 hover:bg-white/25 text-white transition cursor-pointer">
+                            Coding &amp; SaaS
+                        </button>
+                        <button onclick="selectCategory('business', this)" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 hover:bg-white/25 text-white transition cursor-pointer">
+                            Bisnis &amp; Konten
+                        </button>
+                        <button onclick="selectCategory('visual', this)" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 hover:bg-white/25 text-white transition cursor-pointer">
+                            Visual / Image
+                        </button>
+                    </div>
+
+                    <button onclick="useRandomExample()" class="text-[11px] font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-dice"></i>
+                        <span>Isi Contoh Cepat</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. SCROLLABLE RESULT CARD (Fills remaining viewport height cleanly) -->
+        <section id="result-section" class="bg-white dark:bg-slate-900 rounded-[24px] p-4 sm:p-6 shadow-card border border-slate-100 dark:border-slate-800 flex-1 min-h-0 flex flex-col overflow-hidden transition-colors duration-300">
+            <!-- Fixed Card Header & Tabs -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-brand-purple dark:bg-indigo-400"></span>
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Hasil Master Prompt</h3>
+                    <span id="detected-framework-badge" class="hidden text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-purpleLight dark:bg-indigo-950 text-brand-purple dark:text-indigo-300">
+                        CO-STAR + CoT
+                    </span>
+                </div>
+
+                <div class="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex items-center text-xs font-semibold">
+                    <button onclick="switchTab('prompt')" id="tab-btn-prompt" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-700 text-brand-purple dark:text-white shadow-sm transition cursor-pointer">
+                        Prompt Siap Pakai
+                    </button>
+                    <button onclick="switchTab('breakdown')" id="tab-btn-breakdown" class="px-3 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition cursor-pointer">
+                        Bedah Rumus
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="flex-1 min-h-0 flex flex-col items-center justify-center text-center p-4">
+                <div class="w-12 h-12 rounded-2xl bg-brand-purpleLight dark:bg-indigo-950 text-brand-purple dark:text-indigo-400 flex items-center justify-center mb-3">
+                    <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+                </div>
+                <h4 class="text-sm font-extrabold text-slate-800 dark:text-white">Siap Meracik Master Prompt</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mt-1 leading-relaxed">
+                    Ketik ide singkat di kotak ungu atas, atau klik <strong class="text-brand-purple dark:text-indigo-400">Copy Style Gambar</strong> (bisa juga <code class="bg-slate-100 dark:bg-slate-800 dark:text-slate-200 px-1.5 py-0.5 rounded text-[11px]">Ctrl+V</code>) untuk menyalin gaya desain, warna &amp; komposisi gambar ke dalam prompt.
+                </p>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loading-state" class="hidden flex-1 min-h-0 flex flex-col justify-center space-y-3 p-2">
+                <div class="flex items-center gap-2.5 text-xs font-bold text-brand-purple dark:text-indigo-400">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    <span id="loading-step-text">Menganalisis ide singkat kamu...</span>
+                </div>
+                <div class="h-4 w-3/4 rounded-lg shimmer-light"></div>
+                <div class="h-24 w-full rounded-2xl shimmer-light"></div>
+                <div class="h-4 w-1/2 rounded-lg shimmer-light"></div>
+            </div>
+
+            <!-- Result Content Wrapper -->
+            <div id="result-content" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
+                <!-- Panel 1: Master Prompt (Internal Scroll Area) -->
+                <div id="panel-prompt" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
+                        <span id="quality-score-text" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i> Skor Kualitas: 98/100
+                        </span>
+                        <button onclick="copyMasterPrompt()" class="px-3.5 py-1.5 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Salin Prompt</span>
+                        </button>
+                    </div>
+                    <div class="flex-1 min-h-0 overflow-y-auto bg-[#F8F9FE] dark:bg-[#0B1120] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4">
+                        <pre id="master-prompt-text" class="whitespace-pre-wrap font-mono text-xs text-slate-800 dark:text-slate-200 leading-relaxed"></pre>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Breakdown (Internal Scroll Area) -->
+                <div id="panel-breakdown" class="hidden flex-1 min-h-0 overflow-y-auto pr-1 space-y-3">
+                    <div class="bg-brand-purpleLight/70 dark:bg-indigo-950/60 rounded-2xl p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed border border-transparent dark:border-indigo-900/50">
+                        <strong class="text-brand-purple dark:text-indigo-300 block mb-1">Strategi Ekspansi AI:</strong>
+                        <span id="breakdown-summary"></span>
+                    </div>
+                    <div id="breakdown-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. COLLAPSIBLE HISTORY SECTION (Replaces/Shares Space Cleanly without Page Scroll) -->
+        <section id="history-drawer" class="hidden bg-white dark:bg-slate-900 rounded-[24px] p-4 sm:p-5 shadow-card border border-slate-100 dark:border-slate-800 flex-1 min-h-0 flex flex-col overflow-hidden transition-colors duration-300">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-brand-purple dark:text-indigo-400 text-sm"></i>
+                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Riwayat Racikan Tersimpan</h3>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="clearHistory()" class="text-xs font-bold text-rose-500 hover:text-rose-600 cursor-pointer">
+                        Hapus Semua
+                    </button>
+                    <button onclick="toggleHistoryDrawer()" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+            <div id="history-list" class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
+                <!-- Pill rows injected here -->
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        let selectedCategory = 'auto';
+        let loadingInterval = null;
+        let exampleIndex = 0;
+        let uploadedImageBase64 = null;
+        let uploadedImageMimeType = null;
+        let uploadedImageName = null;
+
+        // Private Account & Storage Helpers
+        function getAccountConfig() {
+            const saved = localStorage.getItem('promptcraft_private_account');
+            return saved ? JSON.parse(saved) : { username: 'aldiakhmad15@gmail.com', password: 'Aldi098890#' };
+        }
+
+        function getHistoryStorageKey() {
+            const acc = getAccountConfig();
+            return `promptcraft_history_${acc.username.toLowerCase()}`;
+        }
+
+        let promptHistory = JSON.parse(localStorage.getItem(getHistoryStorageKey()) || '[]');
+
+        const quickExamples = [
+            { text: "Buatkan aplikasi SaaS manajemen stok & kasir multi-cabang", cat: "coding" },
+            { text: "Landing page agency kreatif B2B yang konversinya tinggi", cat: "business" },
+            { text: "Foto produk kopi susu gula aren estetik untuk iklan Instagram", cat: "visual" },
+            { text: "Sistem absensi karyawan berbasis GPS dan selfie untuk web app", cat: "coding" }
+        ];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            checkAuthSession();
+            updateHistoryUI();
+            const rawInput = document.getElementById('raw-idea');
+            const clearBtn = document.getElementById('clear-btn');
+            rawInput.addEventListener('input', () => {
+                clearBtn.classList.toggle('hidden', rawInput.value.trim().length === 0);
+            });
+
+            // Support Paste Image directly (Ctrl+V / Cmd+V)
+            window.addEventListener('paste', (e) => {
+                if (sessionStorage.getItem('promptcraft_logged_in') !== 'true') return;
+                const items = e.clipboardData?.items;
+                if (!items) return;
+                for (const item of items) {
+                    if (item.type.startsWith('image/')) {
+                        const file = item.getAsFile();
+                        if (file) processImageFile(file);
+                        break;
+                    }
+                }
+            });
+        });
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('promptcraft_theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('promptcraft_theme', isDark ? 'dark' : 'light');
+            showToast(isDark ? 'Tema Malam aktif' : 'Tema Pagi aktif', 'info');
+        }
+
+        function checkAuthSession() {
+            const isLoggedIn = sessionStorage.getItem('promptcraft_logged_in') === 'true';
+            const acc = getAccountConfig();
+            const gate = document.getElementById('login-gate');
+            const app = document.getElementById('main-app-container');
+
+            if (isLoggedIn) {
+                gate.classList.add('hidden');
+                app.classList.remove('hidden');
+                document.getElementById('active-user-label').textContent = acc.username;
+                promptHistory = JSON.parse(localStorage.getItem(getHistoryStorageKey()) || '[]');
+                updateHistoryUI();
+            } else {
+                gate.classList.remove('hidden');
+                app.classList.add('hidden');
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const inputUser = document.getElementById('login-username').value.trim();
+            const inputPass = document.getElementById('login-password').value;
+            const acc = getAccountConfig();
+
+            if (inputUser.toLowerCase() === acc.username.toLowerCase() && inputPass === acc.password) {
+                sessionStorage.setItem('promptcraft_logged_in', 'true');
+                document.getElementById('login-password').value = '';
+                checkAuthSession();
+                showToast(`Selamat datang kembali, ${acc.username}!`, 'success');
+            } else {
+                showToast('Email atau Password salah bang!', 'error');
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('promptcraft_logged_in');
+            checkAuthSession();
+            showToast('Workspace dikunci.', 'info');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            processImageFile(file);
+        }
+
+        function processImageFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('File harus berupa gambar (JPG, PNG, WEBP)!', 'error');
+                return;
+            }
+            if (file.size > 8 * 1024 * 1024) {
+                showToast('Ukuran gambar maksimal 8MB ya bang!', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                uploadedImageBase64 = dataUrl.split(',')[1];
+                uploadedImageMimeType = file.type;
+                uploadedImageName = file.name || 'referensi-style.png';
+
+                document.getElementById('image-preview-thumb').src = dataUrl;
+                document.getElementById('image-preview-name').textContent = uploadedImageName;
+                document.getElementById('image-preview-bar').classList.remove('hidden');
+                document.getElementById('raw-idea').placeholder = "Ketik ide tujuan (misal: aplikasi SaaS kasir) atau kosongkan untuk ekstrak style murni...";
+
+                showToast('Referensi gambar siap! Style akan diadopsi saat Racik Prompt.', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeUploadedImage() {
+            uploadedImageBase64 = null;
+            uploadedImageMimeType = null;
+            uploadedImageName = null;
+            document.getElementById('image-upload-input').value = '';
+            document.getElementById('image-preview-bar').classList.add('hidden');
+            document.getElementById('raw-idea').placeholder = "Ketik ide singkat atau upload gambar untuk copy style-nya...";
+        }
+
+        function setUIState(state) {
+            const empty = document.getElementById('empty-state');
+            const loading = document.getElementById('loading-state');
+            const result = document.getElementById('result-content');
+            const btn = document.getElementById('generate-btn');
+
+            empty.classList.add('hidden');
+            loading.classList.add('hidden');
+            result.classList.add('hidden');
+
+            if (state === 'empty') {
+                empty.classList.remove('hidden');
+                btn.disabled = false;
+            } else if (state === 'loading') {
+                loading.classList.remove('hidden');
+                btn.disabled = true;
+            } else if (state === 'result') {
+                result.classList.remove('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        function useRandomExample() {
+            const item = quickExamples[exampleIndex % quickExamples.length];
+            exampleIndex++;
+            const input = document.getElementById('raw-idea');
+            input.value = item.text;
+            document.getElementById('clear-btn').classList.remove('hidden');
+
+            const pills = document.querySelectorAll('.cat-pill');
+            const map = { auto: 0, coding: 1, business: 2, visual: 3 };
+            selectCategory(item.cat, pills[map[item.cat]]);
+        }
+
+        function clearInput() {
+            const input = document.getElementById('raw-idea');
+            input.value = '';
+            document.getElementById('clear-btn').classList.add('hidden');
+            input.focus();
+        }
+
+        function selectCategory(cat, btnEl) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                btn.className = 'cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 hover:bg-white/25 text-white transition cursor-pointer';
+            });
+            if (btnEl) {
+                btnEl.className = 'cat-pill active px-3 py-1 rounded-full text-[11px] font-bold bg-white text-brand-purple shadow-sm transition cursor-pointer';
+            }
+        }
+
+        function toggleHistoryDrawer() {
+            const drawer = document.getElementById('history-drawer');
+            const resultSection = document.getElementById('result-section');
+            const isOpening = drawer.classList.contains('hidden');
+
+            if (isOpening) {
+                drawer.classList.remove('hidden');
+                resultSection.classList.add('hidden');
+            } else {
+                drawer.classList.add('hidden');
+                resultSection.classList.remove('hidden');
+            }
+        }
+
+        function switchTab(tabName) {
+            const btnPrompt = document.getElementById('tab-btn-prompt');
+            const btnBreakdown = document.getElementById('tab-btn-breakdown');
+            const panelPrompt = document.getElementById('panel-prompt');
+            const panelBreakdown = document.getElementById('panel-breakdown');
+
+            if (tabName === 'prompt') {
+                btnPrompt.className = 'px-3 py-1 rounded-lg bg-white dark:bg-slate-700 text-brand-purple dark:text-white shadow-sm transition cursor-pointer';
+                btnBreakdown.className = 'px-3 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition cursor-pointer';
+                panelPrompt.classList.remove('hidden');
+                panelBreakdown.classList.add('hidden');
+            } else {
+                btnBreakdown.className = 'px-3 py-1 rounded-lg bg-white dark:bg-slate-700 text-brand-purple dark:text-white shadow-sm transition cursor-pointer';
+                btnPrompt.className = 'px-3 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition cursor-pointer';
+                panelBreakdown.classList.remove('hidden');
+                panelPrompt.classList.add('hidden');
+            }
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            const delays = [1000, 2000, 4000, 8000];
+            for (let i = 0; i <= maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    return await response.json();
+                } catch (err) {
+                    if (i === maxRetries) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+                }
+            }
+        }
+
+        async function generateMasterPrompt() {
+            const rawIdea = document.getElementById('raw-idea').value.trim();
+            const hasImage = Boolean(uploadedImageBase64);
+
+            if (!rawIdea && !hasImage) {
+                showToast('Tulis ide singkat atau upload gambar dulu ya bang!', 'error');
+                document.getElementById('raw-idea').focus();
+                return;
+            }
+
+            setUIState('loading');
+            startLoadingMessages(hasImage);
+
+            const categoryInstructions = {
+                auto: "Deteksi otomatis apakah ide ini paling cocok menggunakan rumus CO-STAR + Chain-of-Thought (untuk Coding/Sistem), CO-STAR + Persuasive Copywriting (untuk Bisnis/Konten), atau Visual/Midjourney Prompt Engineering (untuk Gambar/Desain).",
+                coding: "Gunakan gabungan rumus CO-STAR + Chain-of-Thought (CoT) khusus Software Architect. Jabarkan: Role Senior Architect, Tech Stack modern, Arsitektur Database/Fitur inti, Langkah pengerjaan bertahap, Keamanan & Edge Cases, serta Format Output kode siap produksi.",
+                business: "Gunakan rumus CO-STAR + Framework Copywriting/Strategi Bisnis. Jabarkan: Role Strategist/Marketer, Konteks & Target Audiens spesifik, Tujuan terukur, Gaya bahasa persuasif, Batasan, dan Format Output actionable.",
+                visual: "Gunakan rumus Visual / Image Prompt Engineering (Midjourney v6 / Flux / Imagen). Hasilkan Master Prompt dalam Bahasa Inggris yang kaya deskripsi: [Subject & Action], [Art Style & Medium], [Environment & Composition], [Lighting & Color Palette], serta [Camera Lens & Parameters seperti --ar 16:9 --v 6.1 --stylize 250]."
+            };
+
+            const systemPrompt = hasImage
+                ? `Kamu adalah Principal Prompt Engineer & Art/UI Director kelas dunia. Pengguna mengunggah sebuah gambar sebagai REFERENSI STYLE (gaya visual, palet warna, mood, estetika UI/UX, tata letak, pencahayaan, atau gaya ilustrasi).
+
+Aturan Wajib:
+1. Bedah DNA visual dari gambar yang diunggah secara mendalam: Palet warna (beserta perkiraan kode hex/nuansanya), gaya tipografi/bentuk (rounded, minimalis, cyberpunk, editorial, 3D isometric, dll.), atmosfer pencahayaan, dan hierarki tata letak.
+2. Cek apakah pengguna menuliskan teks ide tujuan (misal: "aplikasi SaaS kasir kafe" atau "landing page kopi"):
+   - JIKA ADA TEKS IDE: Gabungkan ide tersebut dengan DNA style gambar! Susun Master Prompt lengkap (menggunakan rumus CO-STAR + Chain-of-Thought jika untuk Coding/UI/Bisnis dalam Bahasa Indonesia, atau Visual Prompt Bahasa Inggris jika kategori Visual) yang menginstruksikan AI untuk membangun ide pengguna DENGAN MENERAPKAN persis gaya visual, palet warna, dan estetika dari gambar referensi tersebut.
+   - JIKA TIDAK ADA TEKS IDE (kosong): Lakukan Reverse-Engineer murni terhadap gambar tersebut menjadi Master Prompt super detail (untuk Visual/Image AI maupun UI/Design recreation) sehingga pengguna bisa menyalin dan memakai ulang style gambar tersebut.
+3. Isi "frameworkUsed" secara akurat (misal: "CO-STAR + Visual Style Transfer" atau "Image Style Reverse-Engineering"), serta jelaskan elemen style apa saja yang berhasil disalin dari gambar di bagian "breakdown" dalam Bahasa Indonesia.`
+                : `Kamu adalah Principal Prompt Engineer kelas dunia. Tugasmu menyulap ide singkat pengguna menjadi "Master Prompt" berstandar emas yang siap di-copy-paste ke AI (ChatGPT, Claude, Gemini, atau Midjourney).
+
+Aturan Wajib:
+1. ${categoryInstructions[selectedCategory]}
+2. Ekspansi ide singkat pengguna secara menyeluruh dengan asumsi cerdas yang profesional, detail teknis, fitur krusial, dan aturan anti-halusinasi.
+3. Untuk prompt teks/coding/bisnis, gunakan delimiter markdown yang rapi seperti ### ROLE, ### CONTEXT, ### OBJECTIVE & FEATURES, ### STEP-BY-STEP INSTRUCTIONS, ### CONSTRAINTS, dan ### OUTPUT FORMAT dalam Bahasa Indonesia yang tajam.
+4. Untuk prompt visual/gambar, tulis masterPrompt dalam Bahasa Inggris deskriptif optimal untuk AI image generator, sementara penjelasan breakdown tetap dalam Bahasa Indonesia.`;
+
+            const apiKey = localStorage.getItem('promptcraft_custom_apikey') || "AQ.Ab8RN6IUS2Lg3_r0Efo9Dhv92Z-ujZ8y53qWYHe3pEz0uc4Gog";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const userParts = hasImage
+                ? [
+                    { text: rawIdea
+                        ? `Ide tujuan pengguna: "${rawIdea}"\nKategori pilihan: ${selectedCategory}\nInstruksi: Salin style, palet warna, estetika, dan karakteristik visual dari gambar terlampir, lalu terapkan ke dalam Master Prompt untuk membangun ide tujuan pengguna tersebut.`
+                        : `Kategori pilihan: ${selectedCategory}\nInstruksi: Ekstrak dan salin seluruh style, palet warna, komposisi, pencahayaan, dan estetika dari gambar terlampir menjadi Master Prompt lengkap yang siap pakai.` },
+                    { inlineData: { mimeType: uploadedImageMimeType, data: uploadedImageBase64 } }
+                  ]
+                : [{ text: `Ide singkat pengguna: "${rawIdea}"\nKategori: ${selectedCategory}` }];
+
+            const payload = {
+                contents: [{ parts: userParts }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            frameworkUsed: { type: "STRING" },
+                            qualityScore: { type: "INTEGER" },
+                            masterPrompt: { type: "STRING" },
+                            strategySummary: { type: "STRING" },
+                            breakdown: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        element: { type: "STRING" },
+                                        addedValue: { type: "STRING" }
+                                    },
+                                    required: ["element", "addedValue"]
+                                }
+                            }
+                        },
+                        required: ["frameworkUsed", "qualityScore", "masterPrompt", "strategySummary", "breakdown"]
+                    }
+                }
+            };
+
+            try {
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error("Respon AI kosong");
+
+                const parsed = JSON.parse(jsonText);
+                const historyTitle = hasImage
+                    ? `[Gambar: ${uploadedImageName}]${rawIdea ? ' ' + rawIdea : ''}`
+                    : rawIdea;
+
+                renderResult(parsed);
+                saveToHistory(historyTitle, parsed);
+                setUIState('result');
+                showToast(hasImage ? 'Prompt dari gambar berhasil diekstrak!' : 'Master Prompt berhasil diracik!', 'success');
+
+            } catch (error) {
+                console.error(error);
+                setUIState('empty');
+                showToast('Gagal memproses permintaan. Coba klik sekali lagi ya bang!', 'error');
+            } finally {
+                stopLoadingMessages();
+            }
+        }
+
+        function renderResult(data) {
+            const badge = document.getElementById('detected-framework-badge');
+            badge.textContent = data.frameworkUsed || 'CO-STAR + CoT';
+            badge.classList.remove('hidden');
+
+            document.getElementById('quality-score-text').innerHTML = `<i class="fa-solid fa-circle-check"></i> Skor Kualitas: ${data.qualityScore || 98}/100`;
+            document.getElementById('master-prompt-text').textContent = data.masterPrompt;
+            document.getElementById('breakdown-summary').textContent = data.strategySummary;
+
+            const cardsContainer = document.getElementById('breakdown-cards');
+            cardsContainer.innerHTML = (data.breakdown || []).map((item, idx) => `
+                <div class="bg-[#F8F9FE] dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/80 rounded-2xl p-3.5 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-lg bg-brand-purple text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        ${idx + 1}
+                    </span>
+                    <div>
+                        <h5 class="text-xs font-extrabold text-slate-800 dark:text-white mb-0.5">${escapeHtml(item.element)}</h5>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">${escapeHtml(item.addedValue)}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            switchTab('prompt');
+        }
+
+        function startLoadingMessages(hasImage = false) {
+            const steps = hasImage
+                ? [
+                    "Memindai objek, subjek & gaya artistik gambar...",
+                    "Menganalisis pencahayaan, warna & sudut kamera...",
+                    "Menyusun deskripsi visual & parameter AI...",
+                    "Memfinalisasi Master Prompt siap pakai..."
+                  ]
+                : [
+                    "Menganalisis ide singkat kamu...",
+                    "Menentukan Persona Pakar & Struktur...",
+                    "Menyusun langkah berpikir sistematis...",
+                    "Menambahkan batasan kualitas output..."
+                  ];
+            let i = 0;
+            const el = document.getElementById('loading-step-text');
+            el.textContent = steps[0];
+            loadingInterval = setInterval(() => {
+                i = (i + 1) % steps.length;
+                el.textContent = steps[i];
+            }, 1500);
+        }
+
+        function stopLoadingMessages() {
+            if (loadingInterval) clearInterval(loadingInterval);
+        }
+
+        function saveToHistory(rawIdea, data) {
+            promptHistory.unshift({
+                id: Date.now(),
+                rawIdea,
+                framework: data.frameworkUsed || 'CO-STAR',
+                score: data.qualityScore || 98,
+                timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                strategySummary: data.strategySummary,
+                masterPrompt: data.masterPrompt,
+                breakdown: data.breakdown
+            });
+            if (promptHistory.length > 30) promptHistory.pop();
+            localStorage.setItem(getHistoryStorageKey(), JSON.stringify(promptHistory));
+            updateHistoryUI();
+        }
+
+        function updateHistoryUI() {
+            const badge = document.getElementById('history-badge');
+            if (badge) badge.textContent = promptHistory.length;
+            const list = document.getElementById('history-list');
+            if (!list) return;
+
+            if (promptHistory.length === 0) {
+                list.innerHTML = `<div class="bg-white dark:bg-slate-800/60 rounded-2xl p-4 text-center text-xs text-slate-400">Belum ada riwayat prompt tersimpan.</div>`;
+                return;
+            }
+
+            list.innerHTML = promptHistory.map((item, idx) => `
+                <div onclick="loadHistoryItem(${idx})" class="bg-white dark:bg-slate-800/80 hover:bg-indigo-50/50 dark:hover:bg-slate-800 rounded-2xl px-4 py-3 shadow-card border border-slate-100 dark:border-slate-700/80 flex items-center justify-between gap-3 cursor-pointer transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-brand-purpleLight dark:bg-indigo-950 text-brand-purple dark:text-indigo-400 flex items-center justify-center text-xs shrink-0">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">${escapeHtml(item.rawIdea)}</p>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-purpleLight dark:bg-indigo-950 text-brand-purple dark:text-indigo-300">${escapeHtml(item.framework)}</span>
+                                <span class="text-[10px] text-slate-400">${escapeHtml(item.timestamp)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); copyHistoryItem(${idx})" class="w-8 h-8 rounded-full hover:bg-brand-purpleLight dark:hover:bg-slate-700 text-slate-400 hover:text-brand-purple dark:hover:text-indigo-300 flex items-center justify-center shrink-0 transition cursor-pointer" title="Salin">
+                        <i class="fa-regular fa-copy text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function loadHistoryItem(idx) {
+            const item = promptHistory[idx];
+            if (!item) return;
+            document.getElementById('raw-idea').value = item.rawIdea;
+            document.getElementById('clear-btn').classList.remove('hidden');
+            
+            document.getElementById('history-drawer').classList.add('hidden');
+            document.getElementById('result-section').classList.remove('hidden');
+
+            renderResult({
+                frameworkUsed: item.framework,
+                qualityScore: item.score,
+                masterPrompt: item.masterPrompt,
+                strategySummary: item.strategySummary,
+                breakdown: item.breakdown
+            });
+            setUIState('result');
+            showToast('Prompt dimuat dari riwayat!', 'info');
+        }
+
+        function copyMasterPrompt() {
+            const text = document.getElementById('master-prompt-text').textContent;
+            if (!text) return;
+            copyToClipboard(text);
+            showToast('Master Prompt berhasil disalin!', 'success');
+        }
+
+        function copyHistoryItem(idx) {
+            const item = promptHistory[idx];
+            if (!item) return;
+            copyToClipboard(item.masterPrompt);
+            showToast('Prompt disalin!', 'success');
+        }
+
+        function copyToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function clearHistory() {
+            promptHistory = [];
+            localStorage.removeItem(getHistoryStorageKey());
+            updateHistoryUI();
+            showToast('Riwayat dibersihkan.', 'info');
+        }
+
+        function toggleApiKeyModal() {
+            const modal = document.getElementById('apikey-modal');
+            const input = document.getElementById('custom-apikey-input');
+            const userField = document.getElementById('setting-username');
+            const passField = document.getElementById('setting-password');
+            const isOpening = modal.classList.contains('hidden');
+
+            if (isOpening) {
+                const acc = getAccountConfig();
+                userField.value = acc.username;
+                passField.value = acc.password;
+                input.value = localStorage.getItem('promptcraft_custom_apikey') || '';
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function saveAccountAndApiSettings() {
+            const newUser = document.getElementById('setting-username').value.trim();
+            const newPass = document.getElementById('setting-password').value.trim();
+            const apiVal = document.getElementById('custom-apikey-input').value.trim();
+
+            if (!newUser || !newPass) {
+                showToast('Username & Password tidak boleh kosong!', 'error');
+                return;
+            }
+
+            const oldKey = getHistoryStorageKey();
+            localStorage.setItem('promptcraft_private_account', JSON.stringify({ username: newUser, password: newPass }));
+            const newKey = getHistoryStorageKey();
+
+            if (oldKey !== newKey) {
+                localStorage.setItem(newKey, JSON.stringify(promptHistory));
+                localStorage.removeItem(oldKey);
+            }
+
+            if (apiVal) {
+                localStorage.setItem('promptcraft_custom_apikey', apiVal);
+            }
+
+            document.getElementById('active-user-label').textContent = newUser;
+            toggleApiKeyModal();
+            showToast('Akun & pengaturan berhasil disimpan!', 'success');
+        }
+
+        function resetCustomApiKey() {
+            localStorage.removeItem('promptcraft_custom_apikey');
+            document.getElementById('custom-apikey-input').value = '';
+            showToast('API Key dikembalikan ke default!', 'info');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-brand-purple text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-full shadow-xl text-xs font-bold transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type]}`;
+            toast.innerHTML = `<i class="fa-solid fa-sparkles"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+</html>
